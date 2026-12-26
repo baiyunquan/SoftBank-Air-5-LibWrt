@@ -53,17 +53,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
-      - name: Checkout SoftBank-Air-5-LibWrt
-        uses: actions/checkout@v4
-        with:
-          path: wrt
-
       - name: Maximize build disk space
         uses: easimon/maximize-build-space@master
         with:
           swap-size-mb: 1024
           temp-reserve-mb: 100
           root-reserve-mb: 1024
+
+      - name: Checkout SoftBank-Air-5-LibWrt
+        uses: actions/checkout@v7
+        with:
+          path: wrt
 
       - name: Install build dependencies
         env:
@@ -72,7 +72,7 @@ jobs:
           set -euo pipefail
           sudo apt-get -yqq update
           sudo apt-get install -y --no-install-recommends \
-            bc bison build-essential bzip2 ca-certificates ccache clang \
+            bc bison bsdextrautils build-essential bzip2 ca-certificates ccache clang \
             cmake cpio curl device-tree-compiler dos2unix dosfstools \
             e2fsprogs fakeroot fdisk file flex gawk gettext git jq \
             libbpf-dev libclang-dev libdw-dev libelf-dev libncurses-dev \
@@ -108,7 +108,7 @@ jobs:
 
       - name: Restore toolchain and ccache
         id: cache_tc
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           key: ${{ steps.cache_keys.outputs.tc_key }}
           restore-keys: libwrt-air5-tc-
@@ -129,7 +129,7 @@ jobs:
           echo "Restored toolchain cache: ${{ steps.cache_tc.outputs.cache-matched-key }}"
 
       - name: Restore source downloads cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: wrt/dl
           key: ${{ steps.cache_keys.outputs.dl_key }}
@@ -240,7 +240,7 @@ jobs:
 
       - name: Save toolchain and ccache
         if: success() && steps.cache_tc.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           key: ${{ steps.cache_keys.outputs.tc_key }}
           path: |
@@ -318,7 +318,7 @@ jobs:
 
       - name: Upload firmware artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: air5-libwrt-artifacts-${{ github.sha }}
           path: artifacts/
@@ -327,7 +327,7 @@ jobs:
 
       - name: Upload build logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: air5-libwrt-logs-${{ github.sha }}
           path: logs/
