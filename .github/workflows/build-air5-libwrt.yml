@@ -33,7 +33,7 @@ on:
       - 'target/linux/qualcommax/image/ipq807x.mk'
       - 'target/linux/qualcommax/ipq807x/base-files/etc/board.d/02_network'
       - 'target/linux/qualcommax/ipq807x/config-default'
-      - 'target/linux/qualcommax/patches-6.12/950-ckb01-sdx55-mhi.patch'
+      - 'target/linux/qualcommax/patches-6.12/95*.patch'
       - 'target/linux/generic/other-files/init'
 
 permissions:
