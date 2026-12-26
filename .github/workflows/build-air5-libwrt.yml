@@ -53,18 +53,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
-      - name: Maximize build disk space
-        uses: easimon/maximize-build-space@master
-        with:
-          swap-size-mb: 1024
-          temp-reserve-mb: 100
-          root-reserve-mb: 1024
-
-      - name: Checkout SoftBank-Air-5-LibWrt
-        uses: actions/checkout@v7
-        with:
-          path: wrt
-
       - name: Install build dependencies
         env:
           DEBIAN_FRONTEND: noninteractive
@@ -82,13 +70,25 @@ jobs:
             swig u-boot-tools unzip wget xz-utils zlib1g-dev zstd
           sudo apt-get clean
           sudo timedatectl set-timezone "$TZ"
-          mkdir -p logs artifacts
-          df -h .
+
+      - name: Maximize build disk space
+        uses: easimon/maximize-build-space@master
+        with:
+          swap-size-mb: 1024
+          temp-reserve-mb: 256
+          root-reserve-mb: 2048
+
+      - name: Checkout SoftBank-Air-5-LibWrt
+        uses: actions/checkout@v7
+        with:
+          path: wrt
 
       - name: Clean unreachable CN mirrors for Actions runner
         working-directory: wrt
         run: |
           set -euo pipefail
+          mkdir -p ../logs ../artifacts
+          df -h . /
           if [ -f scripts/projectsmirrors.json ]; then
             jq -e --tab 'del(.[][] | select(test(".cn/|tencent|aliyun")))' \
               scripts/projectsmirrors.json > scripts/projectsmirrors.json.tmp
