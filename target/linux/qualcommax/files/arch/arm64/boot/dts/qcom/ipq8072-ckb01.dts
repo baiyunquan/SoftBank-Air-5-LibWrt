@@ -298,9 +298,12 @@
 	qcom,ath11k-calibration-variant = "OPPO-CKB01";
 };
 
-/* Phase 1: keep NSS core 1 disabled on this 512MB board to save RAM/rings
- * until Phase 2 rmnet_nss single-core vs dual-core A/B benchmarking.
+/* Phase 2: enable both NSS cores on this 512MB board (nss_region 0x40000000..
+ * 0x40ffffff already reserves firmware memory for both cores):
+ *   - Core 0 (nss0): IPv4/IPv6 NAT/routing, PPE/EDMA, ath11k Wi-Fi offload
+ *   - Core 1 (nss1): rmnet_rx (SDX55 5G cellular dataplane) + C2C to Core 0
+ * Enabling nss1 also unlocks dev.nss.rps.enable=1 across all 4 Cortex-A53 CPUs.
  */
 &nss1 {
-	status = "disabled";
+	status = "okay";
 };

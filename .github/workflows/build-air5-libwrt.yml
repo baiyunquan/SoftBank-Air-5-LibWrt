@@ -35,6 +35,7 @@ on:
       - 'target/linux/qualcommax/ipq807x/config-default'
       - 'target/linux/qualcommax/patches-6.12/95*.patch'
       - 'target/linux/generic/other-files/init'
+      - 'package/kernel/mac80211/files/qca-nss-pbuf.init'
 
 permissions:
   contents: write
@@ -142,6 +143,7 @@ jobs:
         run: |
           set -euo pipefail
           ./scripts/feeds update -a 2>&1 | tee ../logs/feeds-update.log
+          bash scripts/ckb01/patch-nss-feeds.sh 2>&1 | tee ../logs/patch-nss-feeds.log
           ./scripts/feeds install -a 2>&1 | tee ../logs/feeds-install.log
 
       - name: Prepare CKB01 512M configuration and build-id
@@ -168,6 +170,9 @@ jobs:
               'CONFIG_ATH11K_NSS_SUPPORT=y',
               'CONFIG_PACKAGE_kmod-qca-nss-dp=y',
               'CONFIG_PACKAGE_kmod-qca-nss-drv=y',
+              'CONFIG_NSS_DRV_C2C_ENABLE=y',
+              'CONFIG_NSS_DRV_RMNET_ENABLE=y',
+              'CONFIG_PACKAGE_kmod-rmnet-nss=y',
               'CONFIG_PACKAGE_kmod-qca-nss-ecm=y',
               'CONFIG_PACKAGE_kmod-mhi-pci-generic=y',
               'CONFIG_PACKAGE_kmod-mhi-wwan-ctrl=y',

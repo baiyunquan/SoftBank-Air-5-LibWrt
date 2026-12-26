@@ -371,7 +371,7 @@ define Device/oppo_ckb01
 	# USB / SDX55-NAND FIT + rootfs bring-up: no SPI-NOR sysupgrade image.
 	IMAGES :=
 	DEVICE_PACKAGES := kmod-mhi-pci-generic kmod-mhi-wwan-ctrl \
-		kmod-mhi-net kmod-qrtr-mhi kmod-rmnet \
+		kmod-mhi-net kmod-qrtr-mhi kmod-rmnet kmod-rmnet-nss \
 		kmod-ath11k-ahb ath11k-firmware-ipq8074 \
 		-kmod-ath11k-pci -kmod-dsa -kmod-dsa-qca8k \
 		-kmod-phy-aquantia -kmod-phy-qca83xx \
