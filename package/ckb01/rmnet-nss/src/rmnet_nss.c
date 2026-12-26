@@ -6,6 +6,7 @@
  * Bridges Linux mainline rmnet (ARPHRD_RAWIP, e.g. rmnet_data0 over mhi_hwip0)
  * and vendor QMAP interfaces to Qualcomm NSS Core 1 (nss_rmnet_rx) + C2C.
  */
+#include <linux/atomic.h>
 #include <linux/etherdevice.h>
 #include <linux/hashtable.h>
 #include <linux/if_arp.h>
@@ -21,6 +22,7 @@
 #include <linux/rtnetlink.h>
 #include <linux/skbuff.h>
 #include <linux/spinlock.h>
+#include <linux/sysfs.h>
 #include <linux/tcp.h>
 #include <linux/udp.h>
 #include <linux/version.h>
@@ -76,10 +78,21 @@ enum __rmnet_nss_stat {
 	RMNET_NSS_NUM_STATS,
 };
 
-static unsigned long rmnet_nss_stats[RMNET_NSS_NUM_STATS];
+static atomic_long_t rmnet_nss_stats[RMNET_NSS_NUM_STATS];
+
+static int rmnet_nss_stat_get(char *buf, const struct kernel_param *kp)
+{
+	const atomic_long_t *val = kp->arg;
+
+	return sysfs_emit(buf, "%ld\n", atomic_long_read(val));
+}
+
+static const struct kernel_param_ops rmnet_nss_stat_ops = {
+	.get = rmnet_nss_stat_get,
+};
 
 #define RMNET_NSS_STAT(name, counter, desc) \
-	module_param_named(name, rmnet_nss_stats[counter], ulong, 0444); \
+	module_param_cb(name, &rmnet_nss_stat_ops, &rmnet_nss_stats[counter], 0444); \
 	MODULE_PARM_DESC(name, desc)
 
 RMNET_NSS_STAT(rmnet_nss_rx_ethernet, RMNET_NSS_RX_ETH,
@@ -124,7 +137,7 @@ RMNET_NSS_STAT(rmnet_nss_rx_bypass_gso, RMNET_NSS_RX_BYPASS_GSO,
 static inline void rmnet_nss_inc_stat(enum __rmnet_nss_stat stat)
 {
 	if (stat >= 0 && stat < RMNET_NSS_NUM_STATS)
-		rmnet_nss_stats[stat]++;
+		atomic_long_inc(&rmnet_nss_stats[stat]);
 }
 
 static inline void rmnet_nss_mark_exception_skb(struct sk_buff *skb)
@@ -628,11 +641,12 @@ static void rmnet_nss_attach_mainline(struct net_device *dev)
 	}
 
 	/*
-	 * QCA NSS ECM indexes RAWIP interfaces by 6-byte dev_addr. Mainline
-	 * rmnet leaves dev_addr all-zero, which would collide with mhi_swip0.
-	 * Assign a unique local-admin address without altering ARPHRD_RAWIP.
+	 * QCA NSS ECM indexes RAWIP interfaces by 6-byte dev_addr. Always assign
+	 * a fresh unique local-admin address on attach (without altering
+	 * ARPHRD_RAWIP) so mhi_swip0 never collides and live rmmod/modprobe
+	 * reloads do not reuse a stale ECM ae_interface_identifier cache entry.
 	 */
-	if (is_zero_ether_addr(dev->dev_addr)) {
+	{
 		u8 mac[ETH_ALEN];
 
 		eth_random_addr(mac);
@@ -681,8 +695,12 @@ static void rmnet_nss_detach_mainline(struct net_device *dev)
 	if (!ctx)
 		return;
 
-	if (had_rx_handler)
+	if (had_rx_handler) {
+		static const u8 zero_mac[ETH_ALEN] = { 0 };
+
 		netdev_rx_handler_unregister(dev);
+		dev_addr_mod(dev, 0, zero_mac, ETH_ALEN);
+	}
 
 	synchronize_rcu();
 	rmnet_nss_destroy_ctx(ctx);
@@ -756,8 +774,12 @@ static void __exit rmnet_nss_exit(void)
 		hlist_del_rcu(&ctx->hnode);
 		spin_unlock_bh(&rmnet_nss_lock);
 
-		if (ctx->rx_handler_attached)
+		if (ctx->rx_handler_attached) {
+			static const u8 zero_mac[ETH_ALEN] = { 0 };
+
 			netdev_rx_handler_unregister(ctx->rmnet_dev);
+			dev_addr_mod(ctx->rmnet_dev, 0, zero_mac, ETH_ALEN);
+		}
 
 		synchronize_rcu();
 		rmnet_nss_destroy_ctx(ctx);

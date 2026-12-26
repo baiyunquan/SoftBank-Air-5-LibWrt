@@ -183,6 +183,8 @@ jobs:
               'CONFIG_PACKAGE_ckb01-oem-tools=y',
               'CONFIG_PACKAGE_luci-app-ckb01-modem=y',
               'CONFIG_PACKAGE_qmi-utils=y',
+              'CONFIG_PACKAGE_coreutils-timeout=y',
+              'CONFIG_PACKAGE_squashfs-tools-mksquashfs=y',
               'CONFIG_PACKAGE_zram-swap=y',
           ]
           missing = [r for r in required if r not in lines]
@@ -313,12 +315,13 @@ jobs:
           cp logs/artifact-sha256sums artifacts/sha256sums
 
           {
-            echo '## SoftBank Air 5 (OPPO CKB01) - LibWrt 25.12-nss (Phase 1)'
+            echo '## SoftBank Air 5 (OPPO CKB01) - LibWrt 25.12-nss (Dual-Core NSS + USB/NAND Persistence)'
             echo "- Commit: \`$GITHUB_SHA\`"
-            echo "- NSS Firmware: \`${{ inputs.nss_fw || '12.5' }}\` (512MB \`NSS_MEM_PROFILE_MEDIUM\` + \`ATH11K_MEM_PROFILE_512M\` + \`skb_recycler\`)"
-            echo "- NSS Core 0: enabled (PPE/EDMA + Wi-Fi \`wifili\` + \`qca-nss-ecm\`); NSS Core 1: disabled in Phase 1"
+            echo "- NSS Firmware: \`${{ inputs.nss_fw || '12.5' }}\` (512MB \`NSS_MEM_PROFILE_MEDIUM\` + \`ATH11K_MEM_PROFILE_512M\` + \`skb_recycler\` + compact dual-core pbuf)"
+            echo "- NSS Core 0 + Core 1: dual-core enabled (PPE/EDMA + \`ath11k\` \`wifili\` + \`rmnet_nss\` + \`qca-nss-ecm\` RAWIP + C2C + multi-CPU RPS)"
+            echo "- Persistence: SquashFS lower + ext4 \`AIR5ROOT\` upper/work for both external USB (\`air5-ckb01-usb.img.gz\`) and SDX55 NAND Dual-LUN (\`nand/air5-rw.img.gz\` + \`ckb01-sdx55-upgrade\`)"
             echo "- LAN1 (PHY8): WAN (DHCP); LAN2 (PHY9): LAN (\`192.168.5.1\`)"
-            echo "- Artifacts: \`uimage-initramfs.itb\`, \`air5-ckb01-usb.img.gz\`, \`air5-ckb01-usb-default.img.gz\`, \`nand/air5-rw.img\`"
+            echo "- Artifacts: \`uimage-initramfs.itb\`, \`air5-ckb01-usb.img.gz\`, \`air5-ckb01-usb-default.img.gz\`, \`nand/air5-rw.img\`, \`nand/air5-rw.img.gz\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload firmware artifacts
